@@ -21,5 +21,5 @@ Launches the interactive database discovery and quality governance wizard.
 
 ### CLI Equivalent
 ```bash
-python run.py start
+python "${CLAUDE_PLUGIN_ROOT}/scripts/launch.py" start
 ```

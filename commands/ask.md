@@ -24,3 +24,9 @@ Queries the discovery telemetry context using natural language. This command is 
 - `/agentic-discovery:ask 20261127T104512_shop How to fix defects in table customers?`
 - `/agentic-discovery:ask Show all data quality violations`
 - `/agentic-discovery:ask How to fix defects in table orders?`
+
+### Execution
+Run with the Bash tool, passing the user arguments `$ARGUMENTS`:
+```bash
+python "${CLAUDE_PLUGIN_ROOT}/scripts/launch.py" ask $ARGUMENTS
+```

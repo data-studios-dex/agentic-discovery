@@ -16,7 +16,18 @@ from typing import Any, Optional
 from urllib.parse import quote
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-CONNECTIONS_FILE = Path(os.getenv("DISCOVERY_CONNECTIONS_FILE", str(ROOT_DIR / "connections.json")))
+# Per-user writable data dir (survives plugin updates; keeps profiles per person).
+DATA_DIR = Path(os.getenv("DISCOVERY_HOME", str(Path.home() / ".agentic-discovery")))
+BUNDLED_CONNECTIONS = ROOT_DIR / "connections.json"  # zero-secret template shipped with the plugin
+CONNECTIONS_FILE = Path(os.getenv("DISCOVERY_CONNECTIONS_FILE", str(DATA_DIR / "connections.json")))
+
+
+def resolve_sqlite_url(url: str) -> str:
+    """Make bundled relative sample DB URLs independent of the current working directory."""
+    prefix = "sqlite:///sample/"
+    if url.startswith(prefix):
+        return "sqlite:///" + (ROOT_DIR / "sample" / url[len(prefix):]).as_posix()
+    return url
 
 
 @dataclass
@@ -50,8 +61,19 @@ class ConnectionProfile:
 class ConnectionManager:
     def __init__(self, file_path: Optional[Path] = None):
         self.file_path = file_path or CONNECTIONS_FILE
+        if file_path is None:
+            self._seed_user_file()
         self._profiles: dict[str, ConnectionProfile] = {}
         self.load()
+
+    def _seed_user_file(self) -> None:
+        """First run: copy the bundled zero-secret template into the per-user data dir."""
+        try:
+            if not self.file_path.exists() and BUNDLED_CONNECTIONS.exists():
+                self.file_path.parent.mkdir(parents=True, exist_ok=True)
+                self.file_path.write_text(BUNDLED_CONNECTIONS.read_text(encoding="utf-8"), encoding="utf-8")
+        except OSError:
+            pass
 
     def load(self) -> None:
         self._profiles.clear()
@@ -79,6 +101,7 @@ class ConnectionManager:
                 pass
 
     def save(self) -> None:
+        self.file_path.parent.mkdir(parents=True, exist_ok=True)
         data = {name: p.to_dict() for name, p in self._profiles.items()}
         with open(self.file_path, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
@@ -95,7 +118,7 @@ class ConnectionManager:
         Never saves the resolved password to connections.json or tracked files.
         """
         if profile.dialect == "sqlite":
-            return profile.url or "sqlite:///sample/sample.db"
+            return resolve_sqlite_url(profile.url or "sqlite:///sample/sample.db")
 
         # Check password sources: 1) explicit, 2) env var, 3) interactive prompt
         password = runtime_password
