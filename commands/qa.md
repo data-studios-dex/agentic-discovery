@@ -20,3 +20,9 @@ Launches an interactive, continuous conversational Q&A session powered by **`DA_
 ### Examples
 - `/agentic-discovery:qa 20261127T104512_shop`
 - `/agentic-discovery:qa`
+
+### Execution
+Run with the Bash tool, passing the user arguments `$ARGUMENTS`:
+```bash
+python "${CLAUDE_PLUGIN_ROOT}/scripts/launch.py" qa $ARGUMENTS
+```

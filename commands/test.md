@@ -11,3 +11,9 @@ Executes unit tests and pipeline validation.
 ```bash
 /agentic-discovery:test
 ```
+
+### Execution
+Run with the Bash tool:
+```bash
+python "${CLAUDE_PLUGIN_ROOT}/scripts/launch.py" test
+```

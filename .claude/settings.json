@@ -1,0 +1,8 @@
+{
+  "extraKnownMarketplaces": {
+    "data-studios-dex": {
+      "source": { "source": "github", "repo": "data-studios-dex/agentic-discovery" }
+    }
+  },
+  "enabledPlugins": { "agentic-discovery@data-studios-dex": true }
+}

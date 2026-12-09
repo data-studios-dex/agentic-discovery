@@ -20,8 +20,10 @@ import sys
 # Ensure project root is in sys.path
 ROOT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT_DIR))
+# Per-user data dir for runs/reports (plugin folder is replaced on update).
+DATA_DIR = Path(os.getenv("DISCOVERY_HOME", str(Path.home() / ".agentic-discovery")))
 
-from core.connections import ConnectionManager, ConnectionProfile
+from core.connections import ConnectionManager, ConnectionProfile, resolve_sqlite_url
 from core.managed_agents import check_managed_agents, ensure_managed_agents_provisioned, provision
 from core.orchestrator import DiscoveryOrchestrator
 from core.qa_engine import DiscoveryQAEngine
@@ -270,11 +272,11 @@ def main():
         if not target_run_id and query_tokens:
             first_tok = query_tokens[0]
             # Match if folder exists in runs/ or follows run_id timestamp pattern
-            if (ROOT_DIR / "runs" / first_tok).is_dir() or re.match(r"^\d{8}[_T]\w+$", first_tok):
+            if (DATA_DIR / "runs" / first_tok).is_dir() or re.match(r"^\d{8}[_T]\w+$", first_tok):
                 target_run_id = first_tok
                 query_tokens = query_tokens[1:]
 
-        available_runs = StateManager.list_runs(ROOT_DIR)
+        available_runs = StateManager.list_runs(DATA_DIR)
 
         # Interactive picker if run_id not provided and multiple runs exist
         if not target_run_id:
@@ -283,7 +285,7 @@ def main():
                 sys.exit(1)
             target_run_id = available_runs[0]["run_id"]
 
-        qa = DiscoveryQAEngine(ROOT_DIR, run_id=target_run_id)
+        qa = DiscoveryQAEngine(DATA_DIR, run_id=target_run_id)
         question_text = " ".join(query_tokens).strip()
 
         # If 'qa' command or no question passed, launch interactive Q&A loop
@@ -297,7 +299,7 @@ def main():
                     pick = prompt_user(f"Select Run ID (1-{min(len(available_runs), 5)}, default: 1 ({target_run_id}))", default="1")
                     if pick.isdigit() and 1 <= int(pick) <= len(available_runs):
                         target_run_id = available_runs[int(pick) - 1]["run_id"]
-                        qa = DiscoveryQAEngine(ROOT_DIR, run_id=target_run_id)
+                        qa = DiscoveryQAEngine(DATA_DIR, run_id=target_run_id)
 
             run_interactive_qa_loop(qa)
             sys.exit(0)
@@ -400,11 +402,11 @@ def main():
             db_url = conn_mgr.resolve_url(prof, prompt_if_needed=True)
             schema = prof.schema
         else:
-            db_url = args.db_url or "sqlite:///sample/sample.db"
+            db_url = args.db_url or resolve_sqlite_url("sqlite:///sample/sample.db")
 
     orchestrator = DiscoveryOrchestrator(
         db_url=db_url,
-        base_dir=Path(args.output_dir) if args.output_dir else ROOT_DIR,
+        base_dir=Path(args.output_dir) if args.output_dir else DATA_DIR,
         llm_mode=args.llm_mode
     )
 
@@ -479,7 +481,7 @@ def main():
 
         # Post-completion interactive conversational NLP Q&A session
         qa_engine = DiscoveryQAEngine(
-            base_dir=Path(args.output_dir) if args.output_dir else ROOT_DIR,
+            base_dir=Path(args.output_dir) if args.output_dir else DATA_DIR,
             run_id=orchestrator.run_id,
             llm=orchestrator.llm
         )

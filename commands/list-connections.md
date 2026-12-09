@@ -14,5 +14,5 @@ Lists all connection profiles stored in `connections.json` with masked URLs and 
 
 ### CLI Equivalent
 ```bash
-python run.py --list-conns
+python "${CLAUDE_PLUGIN_ROOT}/scripts/launch.py" --list-conns
 ```

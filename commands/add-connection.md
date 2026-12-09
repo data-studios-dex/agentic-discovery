@@ -14,5 +14,5 @@ Adds a new database connection profile with automated connection verification.
 
 ### Examples
 ```bash
-python run.py --add-conn my_postgres "postgresql://user:pass@localhost:5432/mydb" public "Production Postgres"
+python "${CLAUDE_PLUGIN_ROOT}/scripts/launch.py" --add-conn my_postgres "postgresql://user:pass@localhost:5432/mydb" public "Production Postgres"
 ```
