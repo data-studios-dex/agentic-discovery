@@ -40,6 +40,9 @@ def _ensure_env() -> Path:
         print("[agentic-discovery] Installing dependencies (once)...", file=sys.stderr)
         subprocess.check_call([str(py), "-m", "pip", "install", "--quiet", "-r", str(req)])
         STAMP.write_text(digest)
+    sample_db = ROOT / "sample" / "sample.db"
+    if not sample_db.exists() and (ROOT / "sample" / "create_sample_db.py").exists():
+        subprocess.call([str(py), str(ROOT / "sample" / "create_sample_db.py")], stdout=subprocess.DEVNULL)
     return py
 
 
